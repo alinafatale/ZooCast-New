@@ -14,7 +14,11 @@ import {
 import {
   collection,
   addDoc,
-  onSnapshot
+  onSnapshot,
+  query,
+  updateDoc,
+  doc
+
 } from "firebase/firestore";
 
 import {
@@ -26,6 +30,8 @@ interface Staff {
   id: string;
   name: string;
   role: string;
+  phone: string;
+  personalEmail: string;
   status: 'Active' | 'Inactive';
 }
 
@@ -36,10 +42,83 @@ export function StaffManagement() {
   const [searchTerm, setSearchTerm] = useState('');
 
   const [staffId, setStaffId] = useState('');
+  // ==========================================
+// DEACTIVATE STAFF
+// ==========================================
+
+const handleDeactivate = async (
+
+  userId: string
+
+) => {
+
+  try {
+
+    await updateDoc(
+
+      doc(db, "users", userId),
+
+      {
+
+        status: "Inactive"
+
+      }
+
+    );
+
+    alert("Staff deactivated");
+
+  }
+
+  catch (error) {
+
+    console.log(error);
+
+  }
+
+};
+
+// ==========================================
+// RESET STAFF STATUS
+// ==========================================
+
+const handleReset = async (
+
+  userId: string
+
+) => {
+
+  try {
+
+    await updateDoc(
+
+      doc(db, "users", userId),
+
+      {
+
+        status: "Active"
+
+      }
+
+    );
+
+    alert("Staff reset successful");
+
+  }
+
+  catch (error) {
+
+    console.log(error);
+
+  }
+
+};
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [phone, setPhone] = useState("");
+  const [personalEmail, setPersonalEmail] = useState("");
 
   // REALTIME STAFF LIST
   const [staffList, setStaffList] = useState<any[]>([]);
@@ -57,10 +136,21 @@ export function StaffManagement() {
         snapshot.forEach((doc) => {
 
           staffData.push({
-            id: doc.data().staffId,
+
+            id: doc.id,
+
+            staffId: doc.data().staffId,
+
             name: doc.data().fullName,
+
+            phone: doc.data().phone,
+
+            personalEmail: doc.data().personalEmail,
+
             role: doc.data().role,
+
             status: doc.data().status
+
           });
 
         });
@@ -77,7 +167,7 @@ export function StaffManagement() {
   // SEARCH FILTER
   const filteredStaff = staffList.filter((staff) =>
     staff.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    staff.id?.toLowerCase().includes(searchTerm.toLowerCase())
+    staff.staffId?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   // ADD STAFF
@@ -102,6 +192,8 @@ export function StaffManagement() {
         {
           staffId,
           fullName,
+          phone,
+          personalEmail,
           role,
           email,
           status: "Active",
@@ -117,6 +209,8 @@ export function StaffManagement() {
 
       setStaffId('');
       setFullName('');
+      setPhone('');
+      setPersonalEmail('');
       setRole('');
       setEmail('');
       setPassword('');
@@ -198,6 +292,14 @@ export function StaffManagement() {
               </th>
 
               <th className="px-6 py-3 text-left text-xs text-gray-600 uppercase tracking-wider">
+                Phone
+              </th>
+
+              <th className="px-6 py-3 text-left text-xs text-gray-600 uppercase tracking-wider">
+                Personal Email
+              </th>
+
+              <th className="px-6 py-3 text-left text-xs text-gray-600 uppercase tracking-wider">
                 Status
               </th>
 
@@ -214,18 +316,25 @@ export function StaffManagement() {
             {filteredStaff.map((staff) => (
 
               <tr
-                key={staff.id}
+                key={staff.staffId}
                 className="hover:bg-gray-50 transition-colors"
               >
 
                 <td className="px-6 py-4 text-sm text-gray-800">
-                  {staff.id}
+                  {staff.staffId}
                 </td>
 
                 <td className="px-6 py-4 text-sm text-gray-800">
                   {staff.name}
                 </td>
 
+                <td className="px-6 py-4 text-sm text-gray-800">
+                  {staff.phone}
+                </td>
+
+                <td className="px-6 py-4 text-sm text-gray-800">
+                  {staff.personalEmail}
+                </td>
                 <td className="px-6 py-4 text-sm text-gray-800">
                   {staff.role}
                 </td>
@@ -250,23 +359,43 @@ export function StaffManagement() {
 
                   <div className="flex items-center space-x-2">
 
-                    <button className="text-blue-600 hover:text-blue-700 text-sm flex items-center space-x-1">
+              {/* RESET */}
 
-                      <Key className="w-4 h-4" />
+              <button
 
-                      <span>Reset</span>
+                onClick={() =>
+                  handleReset(staff.id)
+                }
 
-                    </button>
+                className="text-blue-600 hover:text-blue-800 flex items-center space-x-1"
 
-                    <button className="text-red-600 hover:text-red-700 text-sm flex items-center space-x-1">
+              >
 
-                      <XCircle className="w-4 h-4" />
+                <Key className="w-4 h-4" />
 
-                      <span>Deactivate</span>
+                <span>Reset</span>
 
-                    </button>
+              </button>
 
-                  </div>
+              {/* DEACTIVATE */}
+
+              <button
+
+                onClick={() =>
+                  handleDeactivate(staff.id)
+                }
+
+                className="text-red-600 hover:text-red-800 flex items-center space-x-1"
+
+              >
+
+                <XCircle className="w-4 h-4" />
+
+                <span>Deactivate</span>
+
+              </button>
+
+            </div>
 
                 </td>
 
@@ -330,6 +459,40 @@ export function StaffManagement() {
                   required
                 />
 
+              </div>
+
+              {/* PHONE NUMBER */}
+              <div>
+                <label className="block text-sm mb-2">
+                  Phone Number
+                </label>
+
+                <input
+                  type="text"
+                  value={phone}
+                  onChange={(e) =>
+                    setPhone(e.target.value)
+                  }
+                  placeholder="0123456789"
+                  className="w-full border rounded-lg p-3"
+                />
+              </div>
+
+              {/* PERSONAL EMAIL */}
+              <div>
+                <label className="block text-sm mb-2">
+                  Personal Email
+                </label>
+
+                <input
+                  type="email"
+                  value={personalEmail}
+                  onChange={(e) =>
+                    setPersonalEmail(e.target.value)
+                  }
+                  placeholder="example@gmail.com"
+                  className="w-full border rounded-lg p-3"
+                />
               </div>
 
               {/* ROLE */}

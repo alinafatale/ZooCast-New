@@ -26,6 +26,7 @@ import {
   query,
   where,
   getDocs
+  
 } from 'firebase/firestore';
 
 import {
@@ -85,72 +86,62 @@ export function DashboardLayout() {
   // GET CURRENT USER
   // ==========================================
 
-  useEffect(() => {
+    useEffect(() => {
 
-    const fetchUser = async () => {
+    const unsubscribe =
+      auth.onAuthStateChanged(
+        async (currentUser) => {
 
-      try {
+          if (!currentUser) return;
 
-        const currentUser =
-          auth.currentUser;
+          try {
 
-        if (!currentUser) return;
+    const usersRef =
+      collection(
+        db,
+        "users"
+      );
 
-        // ==========================================
-        // SEARCH USER BY EMAIL
-        // ==========================================
+    const q =
+      query(
+        usersRef,
+        where(
+          "email",
+          "==",
+          currentUser.email
+        )
+      );
 
-        const usersRef =
-          collection(
-            db,
-            "users"
-          );
+    const querySnapshot =
+      await getDocs(q);
 
-        const q = query(
+    if (
+      !querySnapshot.empty
+    ) {
 
-          usersRef,
+      const userDoc =
+        querySnapshot.docs[0];
 
-          where(
+      setUserData(
+        userDoc.data()
+      );
 
-            "email",
+    }
 
-            "==",
+        }
 
-            currentUser.email
+        catch (error) {
 
-          )
-
-        );
-
-        const querySnapshot =
-          await getDocs(q);
-
-        if (
-          !querySnapshot.empty
-        ) {
-
-          const userDoc =
-            querySnapshot.docs[0];
-
-          setUserData(
-            userDoc.data()
-          );
+          console.log(error);
 
         }
 
       }
+    );
 
-      catch (error) {
+  return () => unsubscribe();
 
-        console.log(error);
-
-      }
-
-    };
-
-    fetchUser();
-
-  }, []);
+}, []);
 
   // ==========================================
   // CLOSE POPUP WHEN CLICK OUTSIDE
@@ -462,6 +453,38 @@ export function DashboardLayout() {
                       <span className="font-medium text-gray-800 break-all">
 
                         {userData?.email || "-"}
+
+                      </span>
+
+                    </div>
+
+                    <div className="flex justify-between">
+
+                      <span className="text-gray-500">
+
+                        Phone
+
+                      </span>
+
+                      <span className="font-medium text-gray-800 break-all">
+
+                        {userData?.phone || "-"}
+
+                      </span>
+
+                    </div>
+
+                    <div className="flex justify-between">
+
+                      <span className="text-gray-500">
+
+                        Personal Email
+
+                      </span>
+
+                      <span className="font-medium text-gray-800 break-all">
+
+                        {userData?.personalEmail || "-"}
 
                       </span>
 

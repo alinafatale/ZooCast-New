@@ -42,6 +42,7 @@ export function HistoricalData() {
   const [searchTerm, setSearchTerm] =
     useState('');
 
+  
   const [selectedDate, setSelectedDate] =
     useState('');
 
@@ -52,7 +53,7 @@ export function HistoricalData() {
   // PAGINATION
   // =====================================
 
-  const ITEMS_PER_PAGE = 30;
+  const ITEMS_PER_PAGE = 20;
 
   const [currentPage, setCurrentPage] =
     useState(1);
@@ -811,9 +812,9 @@ const chartData = Object.values(groupedData).map(
             Historical Records
 
           </h3>
-
+          
         </div>
-
+        
         <div className="overflow-x-auto">
 
           <table className="w-full">
@@ -902,7 +903,87 @@ const chartData = Object.values(groupedData).map(
             </tbody>
 
           </table>
+          {/* PAGINATION */}
+<div className="flex items-center justify-between p-6 border-t border-gray-200">
 
+  <p className="text-sm text-gray-500">
+
+    Showing
+
+    {" "}
+
+    {startIndex + 1}
+
+    {" "}
+
+    -
+
+    {" "}
+
+    {
+
+      Math.min(
+        endIndex,
+        filteredRecords.length
+      )
+
+    }
+
+    {" "}
+
+    of
+
+    {" "}
+
+    {filteredRecords.length}
+
+    {" "}
+
+    records
+
+  </p>
+
+  <div className="flex items-center gap-3">
+
+    <button
+
+      onClick={previousPage}
+
+      disabled={currentPage === 1}
+
+      className={`px-4 py-2 rounded-lg border ${currentPage === 1 ? "bg-gray-100 text-gray-400 cursor-not-allowed" : "bg-white hover:bg-gray-50 text-gray-700"}`}
+
+    >
+
+      Previous
+
+    </button>
+
+    <div className="px-4 py-2 rounded-lg bg-emerald-600 text-white">
+
+      {currentPage}
+
+    </div>
+
+    <button
+
+      onClick={nextPage}
+
+      disabled={
+        currentPage === totalPages
+      }
+
+      className={`px-4 py-2 rounded-lg border ${currentPage === totalPages ? "bg-gray-100 text-gray-400 cursor-not-allowed" : "bg-white hover:bg-gray-50 text-gray-700"}`}
+
+    >
+
+      Next
+
+    </button>
+
+  </div>
+
+</div>
         </div>
 
       </div>

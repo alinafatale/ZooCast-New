@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect,useState } from 'react';
 import {
   LayoutDashboard,
   MapPin,
@@ -12,12 +12,22 @@ import {
   X
 } from 'lucide-react';
 import { DashboardOverview } from './dashboard/DashboardOverview';
-import { ActiveMonitoring } from './dashboard/ActiveMonitoring';
 import { StaffManagement } from './dashboard/StaffManagement';
-import { WeatherMonitoring } from './dashboard/WeatherMonitoring';
 import { AlertsNotifications } from './dashboard/AlertsNotifications';
 import { HistoricalData } from './dashboard/HistoricalData';
 import { Reports } from './dashboard/Reports';
+
+import {
+  collection,
+  query,
+  where,
+  getDocs
+} from "firebase/firestore";
+
+import {
+  auth,
+  db
+} from "../../firebase/firebase";
 
 interface DashboardProps {
   onLogout: () => void;
@@ -27,15 +37,41 @@ export function Dashboard({ onLogout }: DashboardProps) {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [currentZone, setCurrentZone] = useState('Bird Zone');
+  const [userData, setUserData] = useState<any>(null);
+  const [showProfile, setShowProfile] = useState(false);
+
 
   const navigationItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'monitoring', label: 'Active Monitoring Zone', icon: MapPin },
-    { id: 'staff', label: 'Staff Management', icon: Users },
-    { id: 'weather', label: 'Weather Monitoring', icon: CloudRain },
-    { id: 'alerts', label: 'Alerts & Notifications', icon: Bell },
-    { id: 'historical', label: 'Historical Data', icon: History },
-    { id: 'reports', label: 'Reports', icon: FileText },
+  {
+    id: 'dashboard',
+    label: 'Dashboard',
+    icon: LayoutDashboard
+  },
+
+  {
+    id: 'staff',
+    label: 'Staff Management',
+    icon: Users
+  },
+
+  {
+    id: 'alerts',
+    label: 'Alerts & Notifications',
+    icon: Bell
+  },
+
+  {
+    id: 'historical',
+    label: 'Historical Data',
+    icon: History
+  },
+
+  {
+    id: 'reports',
+    label: 'Reports',
+    icon: FileText
+  },
+
   ];
 
   const currentTime = new Date().toLocaleString('en-US', {
@@ -47,16 +83,62 @@ export function Dashboard({ onLogout }: DashboardProps) {
     minute: '2-digit'
   });
 
+useEffect(() => {
+
+  const unsubscribe =
+    auth.onAuthStateChanged(
+      async (currentUser) => {
+
+        if (!currentUser)
+          return;
+
+        try {
+
+          const q = query(
+            collection(db, "users"),
+            where(
+              "email",
+              "==",
+              currentUser.email
+            )
+          );
+
+          const querySnapshot =
+            await getDocs(q);
+
+          if (
+            !querySnapshot.empty
+          ) {
+
+            const userDoc =
+              querySnapshot.docs[0];
+
+            setUserData(
+              userDoc.data()
+            );
+
+          }
+
+        } catch (error) {
+
+          console.log(error);
+
+        }
+
+      }
+    );
+
+  return () =>
+    unsubscribe();
+
+}, []);
+
   const renderContent = () => {
     switch (activeTab) {
       case 'dashboard':
-        return <DashboardOverview currentZone={currentZone} />;
-      case 'monitoring':
-        return <ActiveMonitoring currentZone={currentZone} onZoneChange={setCurrentZone} />;
+        return <DashboardOverview />;
       case 'staff':
         return <StaffManagement />;
-      case 'weather':
-        return <WeatherMonitoring currentZone={currentZone} />;
       case 'alerts':
         return <AlertsNotifications />;
       case 'historical':
@@ -64,7 +146,7 @@ export function Dashboard({ onLogout }: DashboardProps) {
       case 'reports':
         return <Reports />;
       default:
-        return <DashboardOverview currentZone={currentZone} />;
+        return <DashboardOverview />;
     }
   };
 
@@ -103,12 +185,15 @@ export function Dashboard({ onLogout }: DashboardProps) {
             })}
 
             <button
-              onClick={onLogout}
-              className="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-white hover:bg-red-500 transition-all mt-8"
-            >
-              <LogOut className="w-5 h-5" />
-              <span className="text-sm">Logout</span>
-            </button>
+  onClick={() => {
+    localStorage.clear();
+    window.location.href = "/";
+  }}
+  className="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-white hover:bg-red-500 transition-all mt-8"
+>
+  <LogOut className="w-5 h-5" />
+  <span className="text-sm">Logout</span>
+</button>
           </nav>
         </div>
       </aside>
@@ -126,7 +211,7 @@ export function Dashboard({ onLogout }: DashboardProps) {
                 {isSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
               <div>
-                <h2 className="text-xl text-gray-800">Welcome Back, Admin</h2>
+                <h1 className="text-xl font-semibold"> Welcome Back, {userData?.fullName || "User"}</h1>
                 <p className="text-sm text-gray-500">{currentTime}</p>
               </div>
             </div>
@@ -136,15 +221,128 @@ export function Dashboard({ onLogout }: DashboardProps) {
                 <Bell className="w-5 h-5 text-gray-600" />
                 <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
               </button>
-              <div className="flex items-center space-x-3 pl-4 border-l border-gray-200">
-                <div className="text-right">
-                  <p className="text-sm text-gray-800">Admin User</p>
-                  <p className="text-xs text-gray-500">ADM001</p>
-                </div>
-                <div className="w-10 h-10 bg-gradient-to-br from-emerald-500 to-green-600 rounded-full flex items-center justify-center text-white">
-                  A
-                </div>
-              </div>
+              <div className="relative">
+
+                    <button
+                      onClick={() =>
+                        setShowProfile(
+                          !showProfile
+                        )
+                      }
+                      className="flex items-center space-x-3 pl-4 border-l border-gray-200"
+                    >
+
+                      <div className="text-right">
+
+                        <p className="text-sm text-gray-800">
+                          {userData?.fullName || "Admin User"}
+                        </p>
+
+                        <p className="text-xs text-gray-500">
+                          {userData?.staffId || "ADM001"}
+                        </p>
+
+                      </div>
+
+                      <div className="w-10 h-10 bg-gradient-to-br from-emerald-500 to-green-600 rounded-full flex items-center justify-center text-white">
+
+                        {
+                          userData?.fullName?.charAt(0)
+                          || "A"
+                        }
+
+                      </div>
+
+                    </button>
+
+                    {showProfile && (
+
+                      <div className="absolute right-0 mt-3 w-80 bg-white rounded-2xl shadow-xl border p-5 z-50">
+
+                        <div className="flex items-center gap-3 mb-4">
+
+                          <div className="w-14 h-14 rounded-full bg-orange-100 text-orange-500 flex items-center justify-center text-2xl font-bold">
+
+                            {
+                              userData?.fullName?.charAt(0)
+                              || "A"
+                            }
+
+                          </div>
+
+                          <div>
+
+                            <h2 className="font-bold text-lg">
+                              {userData?.fullName || "Admin"}
+                            </h2>
+
+                            <p className="text-gray-500 text-sm">
+                              {userData?.role || "Administrator"}
+                            </p>
+
+                          </div>
+
+                        </div>
+
+                        <div className="space-y-3 text-sm">
+
+                          <div className="flex justify-between">
+                            <span className="text-gray-500">
+                              Staff ID
+                            </span>
+
+                            <span>
+                              {userData?.staffId || "-"}
+                            </span>
+                          </div>
+
+                          <div className="flex justify-between">
+                            <span className="text-gray-500">
+                              Email
+                            </span>
+
+                            <span>
+                              {userData?.email || "-"}
+                            </span>
+                          </div>
+
+                          <div className="flex justify-between">
+                            <span className="text-gray-500">
+                              Phone
+                            </span>
+
+                            <span>
+                              {userData?.phone || "-"}
+                            </span>
+                          </div>
+
+                          <div className="flex justify-between">
+                            <span className="text-gray-500">
+                              Personal Email
+                            </span>
+
+                            <span>
+                              {userData?.personalEmail || "-"}
+                            </span>
+                          </div>
+
+                          <div className="flex justify-between">
+                            <span className="text-gray-500">
+                              Status
+                            </span>
+
+                            <span className="text-green-600 font-semibold">
+                              {userData?.status || "Active"}
+                            </span>
+                          </div>
+
+                        </div>
+
+                      </div>
+
+                    )}
+
+                  </div>
             </div>
           </div>
         </header>

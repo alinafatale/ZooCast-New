@@ -27,10 +27,12 @@ import {
 import { db } from "../../firebase/firebase";
 
 export function WeatherReports() {
-
+  const CLOUD_NAME = "dgxqcetfq";
+  const UPLOAD_PRESET = "zoocast_upload";
   // ==========================================
   // STATES
   // ==========================================
+  
 
   const [reports, setReports] =
     useState<any[]>([]);
@@ -42,11 +44,19 @@ export function WeatherReports() {
     useState(false);
 
   const [editingId, setEditingId] =
-    useState("");
+    useState<string | null>(null);
 
   const [editingData, setEditingData] =
     useState<any>(null);
 
+  const [selectedImage, setSelectedImage] =
+    useState<File | null>(null);
+   
+  const [imageFiles, setImageFiles] =
+  useState<File[]>([]);
+
+  const [previewImages, setPreviewImages] =
+  useState<string[]>([]);
   // ==========================================
   // CURRENT LOGIN USER
   // ==========================================
@@ -78,6 +88,8 @@ export function WeatherReports() {
       observation: "",
 
       action: "",
+
+      imageUrls: [],
 
       date:
         new Date()
@@ -307,6 +319,48 @@ export function WeatherReports() {
           return;
 
         }
+        
+        let imageUrls: string[] = [];
+
+            if (imageFiles.length > 0) {
+
+              imageUrls = [];
+
+              for (const file of imageFiles) {
+
+                const data =
+                  new FormData();
+
+                data.append(
+                  "file",
+                  file
+                );
+
+                data.append(
+                  "upload_preset",
+                  UPLOAD_PRESET
+                );
+
+                const res =
+                  await fetch(
+                    `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,
+                    {
+                      method: "POST",
+                      body: data,
+                    }
+                  );
+
+                const uploadedImage =
+                  await res.json();
+
+                imageUrls.push(
+                  uploadedImage.secure_url
+                );
+
+              }
+
+            }
+
 
         await addDoc(
 
@@ -321,6 +375,8 @@ export function WeatherReports() {
 
             submittedBy:
               currentUser,
+            
+            imageUrls: imageUrls,
 
             createdAt:
               serverTimestamp()
@@ -334,7 +390,7 @@ export function WeatherReports() {
         );
 
         setShowForm(false);
-
+        setImageFiles([]);
         setFormData({
 
           title: "",
@@ -348,6 +404,8 @@ export function WeatherReports() {
           observation: "",
 
           action: "",
+
+         imageUrls: [], 
 
           date:
             new Date()
@@ -441,19 +499,37 @@ export function WeatherReports() {
   // ==========================================
 
   const handleEdit =
-    (
-      report: any
-    ) => {
+  (
+    report: any
+  ) => {
 
-      setEditingId(
-        report.id
-      );
+    setEditingId(
+      report.id
+    );
 
-      setEditingData(
-        report
-      );
+    setEditingData({
 
-    };
+      title:
+        report.title,
+
+      reportType:
+        report.reportType,
+
+      zone:
+        report.zone,
+
+      observation:
+        report.observation,
+
+      action:
+        report.action,
+
+      imageUrls:
+        report.imageUrls || [],
+
+    });
+
+  };
 
   // ==========================================
   // UPDATE REPORT
@@ -464,12 +540,52 @@ export function WeatherReports() {
 
       try {
 
+        let imageUrls = editingData.imageUrls || [];
+
+          if (imageFiles.length > 0) {
+
+            imageUrls = [];
+
+            for (const file of imageFiles) {
+
+              const data =
+                new FormData();
+
+              data.append(
+                "file",
+                file
+              );
+
+              data.append(
+                "upload_preset",
+                UPLOAD_PRESET
+              );
+
+              const res =
+                await fetch(
+                  `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,
+                  {
+                    method: "POST",
+                    body: data,
+                  }
+                );
+
+              const uploadedImage =
+                await res.json();
+
+              imageUrls.push(
+                uploadedImage.secure_url
+              );
+
+            }
+
+          }
         await updateDoc(
 
           doc(
             db,
             "reports",
-            editingId
+            editingId!
           ),
 
           {
@@ -487,7 +603,10 @@ export function WeatherReports() {
               editingData.observation,
 
             action:
-              editingData.action
+              editingData.action,
+
+            imageUrls:
+              imageUrls,
 
           }
 
@@ -696,6 +815,119 @@ export function WeatherReports() {
             className="w-full border p-3 rounded-lg"
           />
 
+          <div className="space-y-2">
+
+          <label className="block">
+
+          <span className="text-sm font-medium text-gray-700">
+            Upload Image
+          </span>
+
+          <div className="mt-2 flex items-center justify-center w-full">
+
+            <label className="w-full flex flex-col items-center px-4 py-6 bg-white text-gray-500 rounded-xl border-2 border-dashed cursor-pointer hover:border-orange-500 transition">
+
+              <span className="text-sm">
+                Click to upload image
+              </span>
+
+              <input
+                type="file"
+                multiple
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+
+                  if (e.target.files) {
+
+                    const files =
+                      Array.from(
+                        e.target.files
+                      );
+
+                    setImageFiles(
+                      (prev) => [
+                        ...prev,
+                        ...files
+                      ]
+                    );
+
+                    const previews =
+                      files.map((file) =>
+                        URL.createObjectURL(file)
+                      );
+
+                    setPreviewImages(
+                      (prev) => [
+                        ...prev,
+                        ...previews
+                      ]
+                    );
+
+                  }
+
+                }}
+              />
+                {previewImages.length > 0 && (
+
+                  <div className="flex flex-wrap gap-3 mt-4">
+
+                    {previewImages.map(
+                      (
+                        image,
+                        index
+                      ) => (
+
+                        <div
+                          key={index}
+                          className="relative"
+                        >
+
+                          <img
+                            src={image}
+                            alt="Preview"
+                            className="w-28 h-28 object-cover rounded-lg border"
+                          />
+
+                          <button
+                            type="button"
+                            onClick={() => {
+
+                              setPreviewImages(
+                                previewImages.filter(
+                                  (_, i) =>
+                                    i !== index
+                                )
+                              );
+
+                              setImageFiles(
+                                imageFiles.filter(
+                                  (_, i) =>
+                                    i !== index
+                                )
+                              );
+
+                            }}
+                            className="absolute -top-2 -right-2 bg-red-500 text-white w-6 h-6 rounded-full"
+                          >
+                            ✕
+                          </button>
+
+                        </div>
+
+                      )
+                    )}
+
+                  </div>
+
+                )}
+            </label>
+
+          </div>
+
+        </label>
+</div>
+
           <button
             type="submit"
             className="bg-orange-600 text-white px-5 py-3 rounded-lg"
@@ -723,99 +955,323 @@ export function WeatherReports() {
           (report: any) => (
 
             <div
-              key={report.id}
-              className="bg-white p-6 rounded-xl shadow-sm"
-            >
+  key={report.id}
+  className="bg-white p-6 rounded-xl shadow-sm"
+>
 
-              <div className="flex items-center justify-between">
+  {
 
-                <div>
+    editingId === report.id ?
 
-                  <h3 className="text-xl font-bold">
-                    {report.title}
-                  </h3>
+    (
 
-                  <p className="text-sm text-gray-500">
-                    {report.reportType}
-                  </p>
+       <div className="space-y-4 border rounded-2xl p-6 bg-gray-50 mt-4">
+
+        <input
+          type="text"
+          placeholder="Report Title"
+          value={editingData.title}
+          onChange={(e) =>
+            setEditingData({
+              ...editingData,
+              title: e.target.value,
+            })
+          }
+          className="w-full border p-3 rounded-lg"
+        />
+
+        <select
+          value={editingData.reportType}
+          onChange={(e) =>
+            setEditingData({
+              ...editingData,
+              reportType: e.target.value,
+            })
+          }
+          className="w-full border p-3 rounded-lg"
+        >
+          <option>Weekly Summary</option>
+          <option>Incident Report</option>
+          <option>Maintenance Report</option>
+        </select>
+
+        <select
+          value={editingData.zone}
+          onChange={(e) =>
+            setEditingData({
+              ...editingData,
+              zone: e.target.value,
+            })
+          }
+          className="w-full border p-3 rounded-lg"
+        >
+          <option>Aquatic Zone</option>
+          <option>Bird Zone</option>
+          <option>Reptile Area</option>
+          <option>Mammal Zone</option>
+        </select>
+
+        <textarea
+          placeholder="Observation"
+          value={editingData.observation}
+          onChange={(e) =>
+            setEditingData({
+              ...editingData,
+              observation: e.target.value,
+            })
+          }
+          className="w-full border p-3 rounded-lg"
+        />
+
+        <textarea
+          placeholder="Action Taken"
+          value={editingData.action}
+          onChange={(e) =>
+            setEditingData({
+              ...editingData,
+              action: e.target.value,
+            })
+          }
+          className="w-full border p-3 rounded-lg"
+        />
+
+        <div>
+          <label className="text-sm font-medium block mb-2">
+            Upload New Image
+          </label>
+
+          <input
+            type="file"
+            multiple
+            accept="image/*"
+            onChange={(e) => {
+
+              if (e.target.files) {
+
+                const files =
+                  Array.from(
+                    e.target.files
+                  );
+
+                setImageFiles(
+                  (prev) => [
+                    ...prev,
+                    ...files
+                  ]
+                );
+
+                const previews =
+                  files.map((file) =>
+                    URL.createObjectURL(file)
+                  );
+
+                setPreviewImages(
+                  (prev) => [
+                    ...prev,
+                    ...previews
+                  ]
+                );
+
+              }
+
+            }}            
+            className="w-full border p-3 rounded-lg bg-white"
+          />
+            <div className="flex gap-3 flex-wrap">
+
+              {editingData.imageUrls?.map(
+                (
+                  image: string,
+                  index: number
+                ) => (
+
+                  <div
+                    key={index}
+                    className="relative"
+                  >
+
+                    <img
+                      src={image}
+                      alt="report"
+                      className="w-32 h-32 object-cover rounded-lg border"
+                    />
+
+                    <button
+
+                      onClick={() => {
+
+                        setEditingData({
+
+                          ...editingData,
+
+                          imageUrls:
+                            editingData.imageUrls.filter(
+                              (
+                                _: string,
+                                i: number
+                              ) =>
+                                i !== index
+                            ),
+
+                        });
+
+                      }}
+
+                      className="absolute -top-2 -right-2 bg-red-500 text-white w-6 h-6 rounded-full"
+
+                    >
+
+                      ×
+
+                    </button>
+
+                  </div>
+
+                )
+              )}
+
+            </div>
+        </div>
+
+        <div className="flex gap-3">
+
+          <button
+            onClick={handleUpdate}
+            className="bg-green-600 text-white px-5 py-2 rounded-lg"
+          >
+            Save Changes
+          </button>
+
+          <button
+            onClick={() => {
+              setEditingId(null);
+            }}
+            className="bg-gray-500 text-white px-5 py-2 rounded-lg"
+          >
+            Cancel
+          </button>
+
+        </div>
+
+      </div>
+
+    )
+
+    :
+
+    (
+
+      <>
+
+        <div className="flex items-center justify-between">
+
+          <div>
+
+            <h3 className="text-xl font-bold">
+              {report.title}
+            </h3>
+
+            <p className="text-sm text-gray-500">
+              {report.reportType}
+            </p>
+
+          </div>
+
+          <p className="text-sm text-gray-400">
+            {report.date}
+          </p>
+
+        </div>
+
+        <div className="mt-4 space-y-2">
+
+          <p>
+            <b>Zone:</b> {report.zone}
+          </p>
+
+          <p>
+            <b>Submitted By:</b> {report.submittedBy}
+          </p>
+
+          <p>
+            <b>Observation:</b> {report.observation}
+          </p>
+
+          <p>
+            <b>Action Taken:</b> {report.action}
+
+            {report.imageUrls && (
+
+                <div className="flex gap-3 flex-wrap mt-4">
+
+                  {report.imageUrls.map(
+                    (
+                      image: string,
+                      index: number
+                    ) => (
+
+                      <img
+                        key={index}
+                        src={image}
+                        alt="Report"
+                        className="w-32 h-32 object-cover rounded-lg border"
+                      />
+
+                    )
+                  )}
 
                 </div>
 
-                <p className="text-sm text-gray-400">
-                  {report.date}
-                </p>
+              )}
+          </p>
 
-              </div>
+        </div>
 
-              <div className="mt-4 space-y-2">
+        <div className="flex gap-3 mt-5">
 
-                <p>
-                  <b>Zone:</b>
-                  {" "}
-                  {report.zone}
-                </p>
+          <button
 
-                <p>
-                  <b>Submitted By:</b>
-                  {" "}
-                  {report.submittedBy}
-                </p>
+            onClick={() =>
+              handleEdit(report)
+            }
 
-                <p>
-                  <b>Observation:</b>
-                  {" "}
-                  {report.observation}
-                </p>
+            className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg"
 
-                <p>
-                  <b>Action Taken:</b>
-                  {" "}
-                  {report.action}
-                </p>
+          >
 
-              </div>
+            <Pencil className="w-4 h-4" />
 
-              <div className="flex gap-3 mt-5">
+            Edit
 
-                <button
+          </button>
 
-                  onClick={() =>
-                    handleEdit(
-                      report
-                    )
-                  }
+          <button
 
-                  className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg"
+            onClick={() =>
+              handleDelete(report.id)
+            }
 
-                >
+            className="flex items-center gap-2 bg-red-600 text-white px-4 py-2 rounded-lg"
 
-                  <Pencil className="w-4 h-4" />
+          >
 
-                  Edit
+            <Trash2 className="w-4 h-4" />
 
-                </button>
+            Delete
 
-                <button
+          </button>
 
-                  onClick={() =>
-                    handleDelete(
-                      report.id
-                    )
-                  }
+        </div>
 
-                  className="flex items-center gap-2 bg-red-600 text-white px-4 py-2 rounded-lg"
+      </>
 
-                >
+    )
 
-                  <Trash2 className="w-4 h-4" />
+  }
 
-                  Delete
+</div>
 
-                </button>
-
-              </div>
-
-            </div>
+          
 
           )
         )}

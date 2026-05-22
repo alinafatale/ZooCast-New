@@ -8,7 +8,8 @@ import {
   onSnapshot,
   query,
   orderBy,
-  limit
+  limit,
+  addDoc
 } from "firebase/firestore";
 
 import {
@@ -76,7 +77,118 @@ export function DashboardOverview() {
         if (zoneDoc) {
 
           setLiveData(zoneDoc.data());
+          const data = zoneDoc.data();
 
+setLiveData(data);
+
+// ==========================
+// AUTO ALERT DETECTION
+// ==========================
+
+const alertsRef =
+  collection(db, "alerts");
+
+// ======================
+// DEVICE ONLINE CHECK
+// ======================
+
+const now =
+
+  Math.floor(
+    Date.now() / 1000
+  );
+
+const lastUpdated =
+
+  Number(
+    data.lastUpdated || 0
+  );
+
+const isDeviceOnline =
+
+  now - lastUpdated <= 90;
+
+if (!isDeviceOnline) return;
+
+// HIGH TEMP
+if (data.temperature >= 30) {
+
+  addDoc(alertsRef, {
+
+    title: "High Temperature Detected",
+
+    description:
+      `Temperature reached ${data.temperature}°C`,
+
+    severity: "Critical",
+
+    zone: selectedZone,
+
+    createdAt: Date.now()
+
+  });
+
+}
+
+// LOW TEMP
+if (data.temperature <= 18) {
+
+  addDoc(alertsRef, {
+
+    title: "Low Temperature Alert",
+
+    description:
+      `Temperature dropped to ${data.temperature}°C`,
+
+    severity: "Warning",
+
+    zone: selectedZone,
+
+    createdAt: Date.now()
+
+  });
+
+}
+
+// HIGH RAIN
+if (data.rain >= 80) {
+
+  addDoc(alertsRef, {
+
+    title: "Heavy Rain Warning",
+
+    description:
+      `Rain intensity reached ${data.rain}%`,
+
+    severity: "Warning",
+
+    zone: selectedZone,
+
+    createdAt: Date.now()
+
+  });
+
+}
+
+// LOW HUMIDITY
+if (data.humidity <= 30) {
+
+  addDoc(alertsRef, {
+
+    title: "Low Humidity Alert",
+
+    description:
+      `Humidity dropped to ${data.humidity}%`,
+
+    severity: "Warning",
+
+    zone: selectedZone,
+
+    createdAt: Date.now()
+
+  });
+
+}
         }
 
         else {

@@ -303,7 +303,30 @@ export function Reports() {
 
         `Observation:\n${report.observation}\n\n` +
 
-        `Action Taken:\n${report.action}`;
+        `Action Taken:\n${report.imageUrls &&
+          report.imageUrls.length > 0 && (
+
+            <div className="flex gap-2 flex-wrap mt-3">
+
+              {report.imageUrls.map(
+                (
+                  image: string,
+                  index: number
+                ) => (
+
+                  <img
+                    key={index}
+                    src={image}
+                    alt="report"
+                    className="w-32 h-32 object-cover rounded-lg border"
+                  />
+
+                )
+              )}
+
+            </div>
+
+        )}`;
 
       const blob =
         new Blob(
@@ -640,7 +663,31 @@ export function Reports() {
                   {report.action}
 
                 </p>
+                
+                  {report.imageUrls &&
+                    report.imageUrls.length > 0 && (
 
+                      <div className="flex gap-2 flex-wrap mt-3">
+
+                        {report.imageUrls.map(
+                          (
+                            image: string,
+                            index: number
+                          ) => (
+
+                            <img
+                              key={index}
+                              src={image}
+                              alt="report"
+                              className="w-32 h-32 object-cover rounded-lg border"
+                            />
+
+                          )
+                        )}
+
+                      </div>
+
+                  )}
               </div>
 
               {/* BUTTONS */}

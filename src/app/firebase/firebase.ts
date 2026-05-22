@@ -4,6 +4,7 @@ import { getAuth } from "firebase/auth";
 
 import { getFirestore } from "firebase/firestore";
 
+
 const firebaseConfig = {
   apiKey: "AIzaSyBfJjX8yRpWvQ6QG48RBjvaXkl-sP6h7a8",
   authDomain: "zoocast-37be0.firebaseapp.com",

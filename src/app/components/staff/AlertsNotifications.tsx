@@ -1,61 +1,26 @@
-import { AlertTriangle, AlertCircle, CheckCircle, Bell, Clock } from 'lucide-react';
+import {
+  AlertTriangle,
+  AlertCircle,
+  CheckCircle,
+  Bell,
+  Clock
+} from 'lucide-react';
 
-const alerts = [
-  {
-    id: 1,
-    severity: 'warning',
-    title: 'High Temperature Warning',
-    message: 'Temperature in Bird Zone has reached 31.2°C, approaching upper threshold of 35°C.',
-    zone: 'Bird Zone',
-    timestamp: '2026-05-02 13:00',
-    status: 'active'
-  },
-  {
-    id: 2,
-    severity: 'warning',
-    title: 'Low Humidity Alert',
-    message: 'Humidity level dropped to 53.8%, below optimal range for Bird Zone.',
-    zone: 'Bird Zone',
-    timestamp: '2026-05-02 12:45',
-    status: 'active'
-  },
-  {
-    id: 3,
-    severity: 'critical',
-    title: 'Heavy Rainfall Detected',
-    message: 'Rainfall exceeded 5mm/hour in Reptile Zone. Potential flooding risk.',
-    zone: 'Reptile Zone',
-    timestamp: '2026-05-01 14:30',
-    status: 'resolved'
-  },
-  {
-    id: 4,
-    severity: 'normal',
-    title: 'Weather Normalized',
-    message: 'All environmental parameters in Mammal Zone are within normal range.',
-    zone: 'Mammal Zone',
-    timestamp: '2026-05-01 10:15',
-    status: 'resolved'
-  },
-  {
-    id: 5,
-    severity: 'critical',
-    title: 'Extreme Temperature Alert',
-    message: 'Temperature dropped to 18°C in Reptile Zone, below critical threshold of 20°C.',
-    zone: 'Reptile Zone',
-    timestamp: '2026-04-30 22:00',
-    status: 'resolved'
-  },
-  {
-    id: 6,
-    severity: 'warning',
-    title: 'High Humidity Warning',
-    message: 'Humidity reached 72% in Bird Zone, exceeding optimal range.',
-    zone: 'Bird Zone',
-    timestamp: '2026-04-29 16:20',
-    status: 'resolved'
-  },
-];
+import {
+  useEffect,
+  useState
+} from 'react';
+
+import {
+  collection,
+  onSnapshot,
+  query,
+  orderBy
+} from 'firebase/firestore';
+
+import { db }
+from '../../firebase/firebase';
+
 
 const getSeverityConfig = (severity: string) => {
   switch (severity) {
@@ -93,8 +58,90 @@ const getSeverityConfig = (severity: string) => {
 };
 
 export function AlertsNotifications() {
-  const activeAlerts = alerts.filter(a => a.status === 'active');
-  const resolvedAlerts = alerts.filter(a => a.status === 'resolved');
+  
+  const [alerts, setAlerts] = useState<any[]>([]);
+
+  useEffect(() => {
+
+  const q = query(
+
+    collection(db, "alerts"),
+
+    orderBy(
+      "createdAt",
+      "desc"
+    )
+
+  );
+
+  const unsubscribe =
+    onSnapshot(q, (snapshot) => {
+
+      const data =
+        snapshot.docs.map((doc) => ({
+
+          id: doc.id,
+
+          ...doc.data()
+
+        }));
+
+      setAlerts(data);
+
+    });
+
+  return () => unsubscribe();
+
+}, []);
+
+const threeHoursAgo =
+
+  Date.now() -
+
+  3 * 60 * 60 * 1000;
+
+// ========================================
+// REALTIME ACTIVE ALERTS
+// ONLY LAST 3 HOURS
+// ========================================
+
+const activeAlerts =
+
+  alerts.filter((alert) =>
+
+    alert.createdAt >=
+    threeHoursAgo
+
+  );
+
+// ========================================
+// HISTORY ALERTS
+// OLDER THAN 3 HOURS
+// ========================================
+
+const historyAlerts =
+
+  alerts.filter((alert) =>
+
+    alert.createdAt <
+    threeHoursAgo
+
+  );
+
+// ========================================
+// RESOLVED
+// ========================================
+
+const resolvedAlerts =
+
+  alerts.filter(
+
+    (a) =>
+
+      a.status ===
+      "resolved"
+
+  );
 
   return (
     <div className="space-y-6">
@@ -112,7 +159,22 @@ export function AlertsNotifications() {
             </div>
             <span className="text-sm font-medium text-gray-600">Critical Alerts</span>
           </div>
-          <p className="text-3xl font-bold text-red-600">0</p>
+          <p className="text-3xl font-bold text-red-600">
+
+  {
+
+    alerts.filter(
+
+      (a) =>
+
+        a.severity ===
+        "Critical"
+
+    ).length
+
+  }
+
+</p>
           <p className="text-xs text-gray-500 mt-1">Active critical warnings</p>
         </div>
 
@@ -123,7 +185,8 @@ export function AlertsNotifications() {
             </div>
             <span className="text-sm font-medium text-gray-600">Warning Alerts</span>
           </div>
-          <p className="text-3xl font-bold text-orange-600">{activeAlerts.length}</p>
+          <p className="text-3xl font-bold text-orange-600">
+            {alerts.filter((a) => a.severity === "Warning").length }</p>
           <p className="text-xs text-gray-500 mt-1">Requires attention</p>
         </div>
 
@@ -134,7 +197,11 @@ export function AlertsNotifications() {
             </div>
             <span className="text-sm font-medium text-gray-600">Resolved Today</span>
           </div>
-          <p className="text-3xl font-bold text-orange-600">1</p>
+          <p className="text-3xl font-bold text-orange-600">
+
+  {resolvedAlerts.length}
+
+</p>
           <p className="text-xs text-gray-500 mt-1">Issues resolved</p>
         </div>
       </div>
@@ -174,7 +241,13 @@ export function AlertsNotifications() {
                     <div className="flex items-center gap-4 text-xs text-gray-600">
                       <div className="flex items-center gap-1">
                         <Clock className="w-3 h-3" />
-                        <span>{alert.timestamp}</span>
+                        <span>{
+  alert.timestamp ||
+
+  new Date(
+    alert.createdAt
+  ).toLocaleString()
+}</span>
                       </div>
                       <span className="px-2 py-1 bg-white rounded text-xs font-medium">
                         {alert.zone}
@@ -204,38 +277,103 @@ export function AlertsNotifications() {
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
-                {resolvedAlerts.map((alert) => {
-                  const config = getSeverityConfig(alert.severity);
+              <tbody className="divide-y divide-gray-100">
 
-                  return (
-                    <tr key={alert.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`px-3 py-1 ${config.badge} rounded-full text-xs font-medium uppercase`}>
-                          {alert.severity}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <p className="text-sm font-medium text-gray-800">{alert.title}</p>
-                        <p className="text-xs text-gray-500 mt-1">{alert.message}</p>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-medium">
-                          {alert.zone}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                        {alert.timestamp}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="px-3 py-1 bg-orange-100 text-orange-700 rounded-full text-xs font-medium">
-                          Resolved
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
+  {historyAlerts.map((alert) => (
+
+    <tr key={alert.id}>
+
+      <td className="px-6 py-4">
+
+        <span className={`px-3 py-1 rounded-full text-xs font-medium
+
+          ${alert.severity === "Critical"
+
+            ? "bg-red-100 text-red-700"
+
+            : alert.severity === "Warning"
+
+            ? "bg-orange-100 text-orange-700"
+
+            : "bg-green-100 text-green-700"}
+
+        `}>
+
+          {alert.severity}
+
+        </span>
+
+      </td>
+
+      <td className="px-6 py-4">
+
+        <div>
+
+          <p className="font-medium text-gray-800">
+
+            {alert.title}
+
+          </p>
+
+          <p className="text-sm text-gray-500">
+
+            {alert.description}
+
+          </p>
+
+        </div>
+
+      </td>
+
+      <td className="px-6 py-4 text-sm text-gray-700">
+
+        {alert.zone}
+
+      </td>
+
+      <td className="px-6 py-4 text-sm text-gray-700">
+
+        {
+
+          alert.timestamp ||
+
+          new Date(
+            alert.createdAt
+          ).toLocaleString()
+
+        }
+
+      </td>
+
+      <td className="px-6 py-4">
+
+        <span className={`px-3 py-1 rounded-full text-xs font-medium
+
+          ${alert.status === "resolved"
+
+            ? "bg-green-100 text-green-700"
+
+            : "bg-orange-100 text-orange-700"}
+
+        `}>
+
+          {
+
+            alert.status ||
+
+            "Active"
+
+          }
+
+        </span>
+
+      </td>
+
+    </tr>
+
+  ))}
+
+</tbody>
             </table>
           </div>
         </div>
