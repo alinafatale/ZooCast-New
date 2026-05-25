@@ -11,7 +11,6 @@ import {
   FileText, 
   LogOut, 
   User, 
-  Cloud,
   ChevronDown
 } from 'lucide-react';
 
@@ -36,6 +35,18 @@ import {
 import { db } from '../../firebase/firebase';
 
 export function DashboardLayout() {
+
+function PawLogo({ size = 20 }: { size?: number }) {
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" width={size} height={size}>
+          <ellipse cx="9" cy="4.5" rx="2.1" ry="2.6" />
+          <ellipse cx="15" cy="4.5" rx="2.1" ry="2.6" />
+          <ellipse cx="5.2" cy="9.2" rx="2.1" ry="2.6" />
+          <ellipse cx="18.8" cy="9.2" rx="2.1" ry="2.6" />
+          <path d="M12 9.5c-3.8 0-6.5 2.8-6.5 5.8 0 2.2 1.5 4.8 3.2 5.4.9.3 2 .5 3.3.5s2.4-.2 3.3-.5c1.7-.6 3.2-3.2 3.2-5.4 0-3-2.7-5.8-6.5-5.8z" />
+        </svg>
+      );
+    }
 
   const navigate = useNavigate();
 
@@ -257,11 +268,9 @@ export function DashboardLayout() {
 
           <div className="flex items-center gap-2">
 
-            <div className="bg-orange-600 p-2 rounded-lg">
-
-              <Cloud className="w-6 h-6 text-white" />
-
-            </div>
+            <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-lg shadow-blue-200">
+            <PawLogo size={18} />
+          </div>
 
             <h1 className="text-xl font-bold text-gray-800">
 
@@ -293,7 +302,7 @@ export function DashboardLayout() {
 
                   isActive
 
-                    ? 'bg-orange-50 text-orange-700 font-medium'
+                    ? 'bg-blue-50 text-blue-600 font-medium'
 
                     : 'text-gray-600 hover:bg-gray-50'
 

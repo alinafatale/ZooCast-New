@@ -329,15 +329,16 @@ const handleReset = async (
                 </td>
 
                 <td className="px-6 py-4 text-sm text-gray-800">
+                  {staff.role}
+                </td>
+                <td className="px-6 py-4 text-sm text-gray-800">
                   {staff.phone}
                 </td>
 
                 <td className="px-6 py-4 text-sm text-gray-800">
                   {staff.personalEmail}
                 </td>
-                <td className="px-6 py-4 text-sm text-gray-800">
-                  {staff.role}
-                </td>
+                
 
                 <td className="px-6 py-4">
 

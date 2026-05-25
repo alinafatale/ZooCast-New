@@ -40,6 +40,18 @@ export function Dashboard({ onLogout }: DashboardProps) {
   const [userData, setUserData] = useState<any>(null);
   const [showProfile, setShowProfile] = useState(false);
 
+  
+  function PawLogo({ size = 20 }: { size?: number }) {
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" width={size} height={size}>
+          <ellipse cx="9" cy="4.5" rx="2.1" ry="2.6" />
+          <ellipse cx="15" cy="4.5" rx="2.1" ry="2.6" />
+          <ellipse cx="5.2" cy="9.2" rx="2.1" ry="2.6" />
+          <ellipse cx="18.8" cy="9.2" rx="2.1" ry="2.6" />
+          <path d="M12 9.5c-3.8 0-6.5 2.8-6.5 5.8 0 2.2 1.5 4.8 3.2 5.4.9.3 2 .5 3.3.5s2.4-.2 3.3-.5c1.7-.6 3.2-3.2 3.2-5.4 0-3-2.7-5.8-6.5-5.8z" />
+        </svg>
+      );
+    }
 
   const navigationItems = [
   {
@@ -156,9 +168,9 @@ useEffect(() => {
       <aside className={`${isSidebarOpen ? 'w-64' : 'w-0'} bg-gradient-to-b from-emerald-600 to-green-700 text-white transition-all duration-300 overflow-hidden`}>
         <div className="p-6">
           <div className="flex items-center space-x-3 mb-8">
-            <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center">
-              <CloudRain className="w-6 h-6 text-emerald-600" />
-            </div>
+            <div className="w-10 h-10 rounded-xl bg-emerald-700 flex items-center justify-center text-white shadow-lg shadow-emerald-900/30">
+  <PawLogo size={18} />
+</div>
             <div>
               <h1 className="text-xl">ZooCast</h1>
               <p className="text-xs text-emerald-100">Admin Portal</p>
@@ -211,16 +223,12 @@ useEffect(() => {
                 {isSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
               <div>
-                <h1 className="text-xl font-semibold"> Welcome Back, {userData?.fullName || "User"}</h1>
                 <p className="text-sm text-gray-500">{currentTime}</p>
               </div>
             </div>
 
             <div className="flex items-center space-x-4">
-              <button className="relative p-2 hover:bg-gray-100 rounded-lg">
-                <Bell className="w-5 h-5 text-gray-600" />
-                <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
-              </button>
+              
               <div className="relative">
 
                     <button

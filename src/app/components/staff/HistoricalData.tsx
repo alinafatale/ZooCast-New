@@ -124,38 +124,69 @@ filteredRecords.forEach((record: any) => {
 
 });
 
-const chartData = Object.values(groupedData).map(
+
+
+const chartData = Object.values(groupedData)
+
+  .sort((a: any, b: any) => {
+
+  const [dayA, monthA, yearA] =
+    a.time.split("/");
+
+  const [dayB, monthB, yearB] =
+    b.time.split("/");
+
+  const dateA = new Date(
+    `${yearA}-${monthA}-${dayA}`
+  );
+
+  const dateB = new Date(
+    `${yearB}-${monthB}-${dayB}`
+  );
+
+  return (
+    dateA.getTime() -
+    dateB.getTime()
+  );
+
+})
+
+  .map(
 
   (item: any) => ({
 
     time: item.time,
 
     temperature:
-
-      item.temperature.reduce(
-        (a: number, b: number) => a + b,
-        0
-      ) /
-
-      item.temperature.length,
+    Number(
+      (
+        item.temperature.reduce(
+          (a: number, b: number) => a + b,
+          0
+        ) / item.temperature.length
+      ).toFixed(2)
+    ),
 
     humidity:
-
-      item.humidity.reduce(
-        (a: number, b: number) => a + b,
-        0
-      ) /
-
-      item.humidity.length,
+    Number(
+      (
+        item.humidity.reduce(
+          (a: number, b: number) => a + b,
+          0
+        ) / item.humidity.length
+      ).toFixed(2)
+    ),
 
     rain:
 
-      item.rain.reduce(
-        (a: number, b: number) => a + b,
-        0
-      ) /
-
-      item.rain.length
+      Number(
+  (
+    item.rain.reduce(
+      (a: number, b: number) => a + b,
+      0
+    ) / item.rain.length
+  ).toFixed(2)
+),
 
   })
 
@@ -494,7 +525,7 @@ const chartData = Object.values(groupedData).map(
 
           onClick={exportCSV}
 
-          className="flex items-center gap-2 bg-emerald-600 text-white px-5 py-3 rounded-lg hover:bg-emerald-700 transition-all"
+          className="flex items-center gap-2 bg-blue-600 text-white px-5 py-3 rounded-lg hover:bg-blue-700 transition-all"
 
         >
 
@@ -736,7 +767,7 @@ const chartData = Object.values(groupedData).map(
   <div className="mb-6">
 
     <h2 className="text-2xl font-bold text-gray-800">
-      Weather Trends - Historical Data
+      Daily Average Data
     </h2>
 
     <p className="text-gray-500 mt-1">
@@ -959,7 +990,7 @@ const chartData = Object.values(groupedData).map(
 
     </button>
 
-    <div className="px-4 py-2 rounded-lg bg-emerald-600 text-white">
+    <div className="px-4 py-2 rounded-lg bg-blue-600 text-white">
 
       {currentPage}
 

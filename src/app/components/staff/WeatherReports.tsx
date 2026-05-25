@@ -21,8 +21,12 @@ import {
 import {
   Plus,
   Pencil,
-  Trash2
+  Trash2,
+  Download,
 } from "lucide-react";
+
+import jsPDF from "jspdf";
+
 
 import { db } from "../../firebase/firebase";
 
@@ -70,6 +74,83 @@ export function WeatherReports() {
     "CURRENT LOGIN USER:",
     currentUser
   );
+
+    const handleDownloadPDF = async (report: any) => {
+
+    const pdf = new jsPDF();
+
+    // TITLE
+    pdf.setFontSize(20);
+    pdf.text("ZooCast Weather Report", 20, 20);
+
+    // REPORT INFO
+    pdf.setFontSize(12);
+
+    pdf.text(`Title: ${report.title}`, 20, 40);
+
+    pdf.text(`Zone: ${report.zone}`, 20, 50);
+
+    pdf.text(
+      `Submitted By: ${report.submittedBy}`,
+      20,
+      60
+    );
+
+    pdf.text(
+      `Observation: ${report.observation}`,
+      20,
+      70
+    );
+
+    pdf.text(
+      `Action Taken: ${report.actionTaken}`,
+      20,
+      80
+    );
+
+    pdf.text(
+      `Date: ${report.date}`,
+      20,
+      90
+    );
+
+    // IMAGE
+    if (report.images?.length > 0) {
+
+      const imageUrl = report.images[0];
+
+      const img = new Image();
+
+      img.crossOrigin = "anonymous";
+
+      img.src = imageUrl;
+
+      img.onload = () => {
+
+        pdf.addImage(
+          img,
+          "JPEG",
+          20,
+          110,
+          80,
+          80
+        );
+
+        pdf.save(
+          `ZooCast-Report-${report.id}.pdf`
+        );
+
+      };
+
+    } else {
+
+      pdf.save(
+        `ZooCast-Report-${report.id}.pdf`
+      );
+
+    }
+
+  };
 
   // ==========================================
   // FORM DATA
@@ -429,6 +510,8 @@ export function WeatherReports() {
 
     };
 
+//dowwnload report as PDF
+
   // ==========================================
   // DELETE REPORT
   // ==========================================
@@ -625,6 +708,7 @@ export function WeatherReports() {
 
     };
 
+
   return (
 
     <div className="space-y-6">
@@ -653,7 +737,7 @@ export function WeatherReports() {
             )
           }
 
-          className="px-5 py-3 bg-orange-600 text-white rounded-xl flex items-center gap-2"
+          className="px-5 py-3 bg-blue-600 text-white rounded-xl flex items-center gap-2"
 
         >
 
@@ -955,9 +1039,10 @@ export function WeatherReports() {
           (report: any) => (
 
             <div
-  key={report.id}
-  className="bg-white p-6 rounded-xl shadow-sm"
->
+              key={report.id}
+              id={`report-${report.id}`}
+              className="bg-white p-6 rounded-xl shadow-sm"
+            >
 
   {
 
@@ -1162,7 +1247,10 @@ export function WeatherReports() {
     (
 
       <>
-
+      <div
+        id={`pdf-content-${report.id}`}
+        className="bg-white p-8 rounded-xl"
+      >
         <div className="flex items-center justify-between">
 
           <div>
@@ -1210,13 +1298,13 @@ export function WeatherReports() {
                       index: number
                     ) => (
 
-                      <img
-                        key={index}
-                        src={image}
-                        alt="Report"
-                        className="w-32 h-32 object-cover rounded-lg border"
-                      />
-
+                    <img
+                      key={index}
+                      src={image}
+                      alt="Report"
+                      crossOrigin="anonymous"
+                      className="w-32 h-32 object-cover rounded-lg border"
+                    />
                     )
                   )}
 
@@ -1261,8 +1349,26 @@ export function WeatherReports() {
 
           </button>
 
-        </div>
+            <button
+              onClick={() =>
+                handleDownloadPDF(report)
+              }
+              className="
+                flex items-center gap-2
+                bg-emerald-600 hover:bg-emerald-700
+                text-white
+                px-4 py-3
+                rounded-xl
+                font-medium
+                transition
+              "
+            >
+              <Download className="w-4 h-4" />
+              Download 
+            </button>
 
+        </div>
+      </div>
       </>
 
     )
