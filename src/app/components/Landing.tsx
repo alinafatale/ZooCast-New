@@ -260,7 +260,7 @@ function HeroSection({ onLogin }: { onLogin: () => void }) {
 
       <div className="absolute -bottom-40 left-0 w-full opacity-35">
         <img
-          src="/src/app/components/animal.png"
+          src="/animal.png"
           alt="Zoo Animals"
           className="w-full object-cover"
         />
